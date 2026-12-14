@@ -44,13 +44,13 @@ export class Registro {
     return this.form.hasError('noCoinciden') && (confirmar.dirty || confirmar.touched);
   }
 
-  enviar(): void {
+  async enviar(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const { username, nombreCompleto, email, password } = this.form.getRawValue();
-    const resultado = this.foro.registrar({ username, nombreCompleto, email, password });
+    const resultado = await this.foro.registrar({ username, nombreCompleto, email, password });
     if (resultado.ok) this.router.navigate(['/']);
   }
 }

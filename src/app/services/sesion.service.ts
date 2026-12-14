@@ -1,33 +1,41 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { PRIVILEGIOS_POR_ROL, Privilegio, Usuario } from '../models';
 import { AlmacenamientoService } from './almacenamiento.service';
-import { UsuarioService } from './usuario.service';
 
 const CLAVE_SESION = 'sesion';
 
-// Estado de la sesión con signals: los componentes que lo leen se actualizan solos
+interface SesionGuardada {
+  token: string;
+  usuario: Usuario;
+}
+
+// Estado de la sesión con signals: guarda el JWT y los datos del usuario que inició sesión.
+// Los componentes que leen estas señales se actualizan solos (patrón Observer).
 @Injectable({ providedIn: 'root' })
 export class SesionService {
   private readonly almacenamiento = inject(AlmacenamientoService);
-  private readonly usuarios = toSignal(inject(UsuarioService).items$, { requireSync: true });
-  private readonly idUsuario = signal<number | null>(this.almacenamiento.leer<number>(CLAVE_SESION));
+  private readonly sesion = signal<SesionGuardada | null>(
+    this.almacenamiento.leer<SesionGuardada>(CLAVE_SESION),
+  );
 
-  readonly usuarioActual = computed<Usuario | null>(() => {
-    const id = this.idUsuario();
-    return this.usuarios().find((u) => u.id === id && u.activo) ?? null;
-  });
-
+  readonly token = computed(() => this.sesion()?.token ?? null);
+  readonly usuarioActual = computed<Usuario | null>(() => this.sesion()?.usuario ?? null);
   readonly estaAutenticado = computed(() => this.usuarioActual() !== null);
   readonly rol = computed(() => this.usuarioActual()?.rol ?? null);
 
-  iniciar(usuario: Usuario): void {
-    this.idUsuario.set(usuario.id);
-    this.almacenamiento.guardar(CLAVE_SESION, usuario.id);
+  iniciar(token: string, usuario: Usuario): void {
+    const datos = { token, usuario };
+    this.sesion.set(datos);
+    this.almacenamiento.guardar(CLAVE_SESION, datos);
+  }
+
+  actualizarUsuario(usuario: Usuario): void {
+    const actual = this.sesion();
+    if (actual) this.iniciar(actual.token, usuario);
   }
 
   cerrar(): void {
-    this.idUsuario.set(null);
+    this.sesion.set(null);
     this.almacenamiento.borrar(CLAVE_SESION);
   }
 
