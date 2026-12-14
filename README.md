@@ -1,34 +1,74 @@
 # La Fogata · FrontEnd
 
 FrontEnd en Angular de **La Fogata**, el foro de la comunidad estudiantil: un lugar para juntarse a
-conversar alrededor del fuego. Proyecto de la Sumativa 2 de Desarrollo Full Stack III (Duoc UC).
+conversar alrededor del fuego. Proyecto de Desarrollo Full Stack III (Duoc UC), Sumativas 2 y 3.
 
-En esta evaluación el FrontEnd y el BackEnd funcionan por separado, así que la app **no consume
-ninguna API**: toda la información vive en variables de Angular (arreglos en memoria) y se guarda
-en `localStorage` para que no se pierda al recargar.
+Desde la Sumativa 3 el front está **integrado con los tres microservicios** del backend
+(`ms-usuarios`, `ms-foro` y `ms-moderacion`) mediante servicios HTTP que devuelven Observables.
+Los datos viven en la base Oracle; el front solo guarda el token JWT de la sesión en
+`sessionStorage`.
+
+| Microservicio   | Puerto local | Rutas que consume el front                          |
+| --------------- | ------------ | --------------------------------------------------- |
+| `ms-usuarios`   | 8081         | `/api/auth`, `/api/usuarios`, `/api/roles`          |
+| `ms-foro`       | 8082         | `/api/categorias`, `/api/temas`, `/api/comentarios` |
+| `ms-moderacion` | 8083         | `/api/reportes`, `/api/sanciones`                   |
+
+El front llama siempre a rutas relativas `/api/...`. En desarrollo las redirige el proxy de
+Angular (`proxy.conf.json`) y en la nube el Nginx del servidor, que funciona como gateway.
 
 ## Tecnologías
 
 - Angular 21 (componentes standalone, signals, Reactive Forms, rutas con carga diferida)
 - Bootstrap 5 y Bootstrap Icons (instalados con npm) más CSS propio con variables
-- Vitest para las pruebas unitarias
+- HttpClient con interceptores (token JWT y sesión expirada)
+- Vitest con cobertura v8 para las pruebas unitarias
+- SonarQube Cloud con GitHub Actions para el análisis estático
 - Docker con nginx para el despliegue
 
 ## Cómo ejecutar
 
-Necesitas Node 20.19 o superior (probado con Node 24) y npm.
+Necesitas Node 20.19 o superior (probado con Node 24) y npm. Antes levanta los tres
+microservicios en los puertos 8081, 8082 y 8083 (ver el README de cada uno).
 
 ```bash
 npm install
-npm start          # abre http://localhost:4200
+npm start          # abre http://localhost:4200 con el proxy hacia los microservicios
 ```
 
 Otros comandos:
 
 ```bash
-npm run build      # compila en dist/foro-web/browser
-npm test           # pruebas unitarias
+npm run build                               # compila en dist/foro-web/browser
+npm test                                    # pruebas unitarias en modo watch
+npm test -- --watch=false --coverage        # una pasada con reporte de cobertura
 ```
+
+## Pruebas y cobertura
+
+Hay 129 pruebas unitarias con Vitest en los archivos `*.spec.ts`. Cubren los clientes HTTP, los
+interceptores, los mapeos, el facade, los guards, los validadores, los componentes y las páginas.
+Las APIs se simulan con `vi.fn()` (ver `src/testing/fixtures.ts`), así que las pruebas no
+necesitan el backend.
+
+El reporte queda en `coverage/foro-web/` (HTML en `index.html` y `lcov.info` para SonarQube).
+`angular.json` exige un mínimo de 80 % en líneas, sentencias y funciones, y de 70 % en ramas.
+Si la cobertura baja de ese umbral, el comando falla.
+
+| Métrica    | Cobertura |
+| ---------- | --------- |
+| Sentencias | 99,8 %    |
+| Ramas      | 97,8 %    |
+| Funciones  | 99,7 %    |
+| Líneas     | 100 %     |
+
+## SonarQube Cloud
+
+El workflow `.github/workflows/sonarqube.yml` corre en cada push a `main` o `develop` y en cada pull
+request. Instala dependencias, ejecuta las pruebas con cobertura y envía el análisis a SonarQube
+Cloud (proyecto `nayhru_foro-web`) sin guardar tokens en el repositorio, mediante autenticación
+OIDC. Espera el resultado del quality gate (Sonar way), que exige 80 % de cobertura en el código
+nuevo.
 
 ## Usuarios de prueba
 
@@ -39,11 +79,9 @@ npm test           # pruebas unitarias
 | `camila.rojas` | camila.rojas@foro.cl  | Camila Rojas           | USUARIO   | `Usuario2026*`  |
 | `diego.soto`   | diego.soto@foro.cl    | Diego Soto             | USUARIO   | `Usuario2026*`  |
 
-Puedes iniciar sesión con el nombre de usuario o con el correo. Estos cuatro usuarios son los
-mismos de la base Oracle del backend. Además hay 12 estudiantes extra (rol USUARIO, misma clave
-`Usuario2026*`) que existen solo en el front para que los temas tengan distintas cantidades de leña.
-
-El botón **Restablecer datos de prueba** del pie de página vuelve todo a los datos iniciales.
+Puedes iniciar sesión con el nombre de usuario o con el correo. Los usuarios están en la base
+Oracle del backend. Además hay 12 estudiantes extra (rol USUARIO, misma clave `Usuario2026*`) para
+que los temas tengan distintas cantidades de leña.
 
 ## Funcionalidades
 
@@ -128,17 +166,17 @@ Los privilegios de cada rol están en `src/app/models/rol.ts` (`PRIVILEGIOS_POR_
 
 | Patrón    | Dónde                                                                                     |
 | --------- | ----------------------------------------------------------------------------------------- |
-| Singleton | Todos los servicios usan `@Injectable({ providedIn: 'root' })`, por lo que Angular crea una sola instancia para toda la app: `UsuarioService`, `TemaService`, `ComentarioService`, `CategoriaService`, `ReporteService`, `SesionService`, `NotificacionService`, `RecuperacionService` y `AlmacenamientoService` (carpeta `src/app/services`). |
-| Facade    | `ForoFacade` en `src/app/facades/foro.facade.ts`. Las páginas solo usan esta clase; por dentro coordina los servicios, arma los datos para las vistas y revisa los permisos del rol. |
-| Observer  | `RepositorioEnMemoria` (`src/app/services/repositorio-en-memoria.ts`) guarda cada lista en un `BehaviorSubject` y la expone como `items$`; el facade se suscribe con `toSignal`. La sesión (`SesionService`) y las notificaciones usan signals, así que la navbar y las vistas se actualizan solas cuando algo cambia. |
+| Singleton | Los clientes HTTP (`UsuariosApi`, `ForoApi`, `ModeracionApi` en `src/app/api`) y los servicios (`SesionService`, `NotificacionService`, `AlmacenamientoService`) usan `@Injectable({ providedIn: 'root' })`, por lo que Angular crea una sola instancia para toda la app. |
+| Facade    | `ForoFacade` en `src/app/facades/foro.facade.ts`. Las páginas solo usan esta clase; por dentro llama a los tres microservicios, convierte las respuestas en datos para las vistas y revisa los permisos del rol. |
+| Observer  | Los clientes HTTP devuelven `Observable`; el facade los combina con `forkJoin` y guarda el resultado en signals. La sesión y las notificaciones también usan signals, así que la navbar y las vistas se actualizan solas cuando algo cambia. |
 
 ## Estructura de carpetas
 
 ```
 src/app/
 ├── models/        interfaces y tipos (Usuario, Tema, Comentario, Reporte, roles, niveles de fuego)
-├── data/          datos de prueba (los arreglos iniciales)
-├── services/      servicios singleton con el estado de cada entidad
+├── api/           clientes HTTP por microservicio, DTOs, mapeos e interceptores
+├── services/      sesión, notificaciones y almacenamiento
 ├── facades/       ForoFacade, la única puerta de entrada para las vistas
 ├── guards/        guards por sesión y por rol
 ├── validators/    validadores personalizados y mensajes de error
@@ -146,7 +184,7 @@ src/app/
 └── pages/         una carpeta por página
 ```
 
-La idea es parecida a MVC: los **modelos** están en `models/` y `data/`, la lógica en `services/`
+La idea es parecida a MVC: los **modelos** están en `models/`, la lógica en `api/`, `services/`
 y `facades/`, y las **vistas** son los componentes de `pages/` y `components/`.
 
 ## Diseño responsivo
