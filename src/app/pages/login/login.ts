@@ -38,7 +38,7 @@ export class Login {
     const { identificador, password } = this.form.getRawValue();
     const resultado = await this.foro.iniciarSesion(identificador.trim(), password);
     if (resultado.ok) {
-      this.router.navigateByUrl(this.volver() || '/');
+      void this.router.navigateByUrl(this.volver() || '/');
     } else {
       this.error.set(resultado.mensaje);
     }

@@ -108,7 +108,7 @@ export class TemaDetalle {
     if (!accion) return;
     this.porEliminar.set(null);
     if (accion.tipo === 'TEMA') {
-      if ((await this.foro.eliminarTema(accion.id)).ok) this.router.navigate(['/']);
+      if ((await this.foro.eliminarTema(accion.id)).ok) void this.router.navigate(['/']);
     } else {
       await this.foro.eliminarComentario(accion.id);
     }
@@ -116,18 +116,18 @@ export class TemaDetalle {
 
   enviarReporte(motivo: string): void {
     const accion = this.porReportar();
-    if (accion) this.foro.reportar(accion.tipo, accion.id, motivo);
+    if (accion) void this.foro.reportar(accion.tipo, accion.id, motivo);
     this.porReportar.set(null);
   }
 
   enviarBaneo(motivo: string): void {
     const accion = this.porBanear();
     if (!accion) return;
-    this.foro.banear(accion.tipo, accion.id, motivo);
+    void this.foro.banear(accion.tipo, accion.id, motivo);
     this.porBanear.set(null);
   }
 
   quitarBaneo(tipo: TipoContenido, id: number): void {
-    this.foro.quitarBaneo(tipo, id);
+    void this.foro.quitarBaneo(tipo, id);
   }
 }

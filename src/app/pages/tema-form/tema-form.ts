@@ -33,7 +33,7 @@ export class TemaForm implements OnInit {
 
     const tema = this.foro.temaPorId(Number(this.id()));
     if (!tema || !this.foro.puedeGestionar(tema.autorId)) {
-      this.router.navigate(['/sin-permiso']);
+      void this.router.navigate(['/sin-permiso']);
       return;
     }
     this.editando.set(true);
@@ -54,14 +54,14 @@ export class TemaForm implements OnInit {
 
     if (this.editando()) {
       const id = Number(this.id());
-      if ((await this.foro.editarTema(id, datos)).ok) this.router.navigate(['/temas', id]);
+      if ((await this.foro.editarTema(id, datos)).ok) void this.router.navigate(['/temas', id]);
     } else {
       const resultado = await this.foro.crearTema(datos);
-      if (resultado.ok && resultado.dato) this.router.navigate(['/temas', resultado.dato.id]);
+      if (resultado.ok && resultado.dato) void this.router.navigate(['/temas', resultado.dato.id]);
     }
   }
 
   cancelar(): void {
-    this.router.navigate(this.editando() ? ['/temas', this.id()] : ['/']);
+    void this.router.navigate(this.editando() ? ['/temas', this.id()] : ['/']);
   }
 }
