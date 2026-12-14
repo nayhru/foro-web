@@ -41,7 +41,7 @@ export class Navbar {
   cerrarSesion(): void {
     this.foro.cerrarSesion();
     this.cerrarMenus();
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 
   private cerrarMenus(): void {

@@ -51,6 +51,6 @@ export class Registro {
     }
     const { username, nombreCompleto, email, password } = this.form.getRawValue();
     const resultado = await this.foro.registrar({ username, nombreCompleto, email, password });
-    if (resultado.ok) this.router.navigate(['/']);
+    if (resultado.ok) void this.router.navigate(['/']);
   }
 }

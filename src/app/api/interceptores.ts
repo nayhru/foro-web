@@ -23,7 +23,7 @@ export const sesionExpiradaInterceptor: HttpInterceptorFn = (req, next) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !esLogin && sesion.token()) {
         sesion.cerrar();
         notificaciones.error('Tu sesión expiró. Inicia sesión nuevamente.');
-        router.navigate(['/login']);
+        void router.navigate(['/login']);
       }
       return throwError(() => error);
     }),

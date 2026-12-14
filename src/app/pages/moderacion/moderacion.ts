@@ -31,15 +31,15 @@ export class Moderacion {
 
   confirmarBaneo(motivo: string): void {
     const baneo = this.porBanear();
-    if (baneo) this.foro.banear(baneo.tipo, baneo.id, motivo);
+    if (baneo) void this.foro.banear(baneo.tipo, baneo.id, motivo);
     this.porBanear.set(null);
   }
 
   quitarBaneo(tipo: TipoContenido, id: number): void {
-    this.foro.quitarBaneo(tipo, id);
+    void this.foro.quitarBaneo(tipo, id);
   }
 
   descartar(reporteId: number): void {
-    this.foro.descartarReporte(reporteId);
+    void this.foro.descartarReporte(reporteId);
   }
 }
