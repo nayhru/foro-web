@@ -44,7 +44,7 @@ export class TemaForm implements OnInit {
     });
   }
 
-  guardar(): void {
+  async guardar(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -54,9 +54,9 @@ export class TemaForm implements OnInit {
 
     if (this.editando()) {
       const id = Number(this.id());
-      if (this.foro.editarTema(id, datos).ok) this.router.navigate(['/temas', id]);
+      if ((await this.foro.editarTema(id, datos)).ok) this.router.navigate(['/temas', id]);
     } else {
-      const resultado = this.foro.crearTema(datos);
+      const resultado = await this.foro.crearTema(datos);
       if (resultado.ok && resultado.dato) this.router.navigate(['/temas', resultado.dato.id]);
     }
   }

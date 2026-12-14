@@ -76,4 +76,4 @@ export const VALIDADORES_CONTENIDO: ValidatorFn[] = [
   largoTexto(10, 4000),
 ];
 
-export const VALIDADORES_MOTIVO: ValidatorFn[] = [Validators.required, noSoloEspacios, largoTexto(5, 200)];
+export const VALIDADORES_MOTIVO: ValidatorFn[] = [Validators.required, noSoloEspacios, largoTexto(10, 200)];
