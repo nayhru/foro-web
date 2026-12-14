@@ -6,13 +6,13 @@ export interface Reporte {
   tipo: TipoContenido;
   contenidoId: number;
   usuarioId: number;
+  reportadoPor: string;
   motivo: string;
   fecha: string;
   estado: EstadoReporte;
 }
 
 export interface ReporteVista extends Reporte {
-  reportadoPor: string;
   resumen: string;
   temaId: number;
 }

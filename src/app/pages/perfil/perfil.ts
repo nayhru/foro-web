@@ -79,21 +79,21 @@ export class Perfil implements OnInit {
     return this.clave.hasError('igualAActual') && (n.dirty || n.touched);
   }
 
-  guardarDatos(): void {
+  async guardarDatos(): Promise<void> {
     if (this.datos.invalid) {
       this.datos.markAllAsTouched();
       return;
     }
-    if (this.foro.actualizarPerfil(this.datos.getRawValue()).ok) this.cargarDatos();
+    if ((await this.foro.actualizarPerfil(this.datos.getRawValue())).ok) this.cargarDatos();
   }
 
-  cambiarClave(): void {
+  async cambiarClave(): Promise<void> {
     if (this.clave.invalid) {
       this.clave.markAllAsTouched();
       return;
     }
     const { actual, nueva } = this.clave.getRawValue();
-    if (this.foro.cambiarPassword(actual, nueva).ok) this.clave.reset();
+    if ((await this.foro.cambiarPassword(actual, nueva)).ok) this.clave.reset();
   }
 
   cargarDatos(): void {

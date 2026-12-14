@@ -53,7 +53,7 @@ export class TemaDetalle {
     return tema ? this.foro.comentariosDeTema(tema.id) : [];
   });
   protected readonly autor = computed(() =>
-    this.foro.usuarios().find((u) => u.id === this.tema()?.autorId),
+    (this.tema() ? this.foro.autorDeTema(this.tema()!) : undefined),
   );
   protected readonly relacionados = computed(() => {
     const tema = this.tema();
@@ -76,14 +76,14 @@ export class TemaDetalle {
   protected readonly porReportar = signal<AccionPendiente | null>(null);
   protected readonly porBanear = signal<AccionPendiente | null>(null);
 
-  comentar(): void {
+  async comentar(): Promise<void> {
     const tema = this.tema();
     if (!tema) return;
     if (this.nuevoComentario.invalid) {
       this.nuevoComentario.markAllAsTouched();
       return;
     }
-    const resultado = this.foro.comentar(tema.id, this.nuevoComentario.getRawValue().contenido);
+    const resultado = await this.foro.comentar(tema.id, this.nuevoComentario.getRawValue().contenido);
     if (resultado.ok) this.nuevoComentario.reset();
   }
 
@@ -92,25 +92,25 @@ export class TemaDetalle {
     this.edicion.reset({ contenido: comentario.contenido });
   }
 
-  guardarEdicion(): void {
+  async guardarEdicion(): Promise<void> {
     const id = this.editandoId();
     if (id === null) return;
     if (this.edicion.invalid) {
       this.edicion.markAllAsTouched();
       return;
     }
-    const resultado = this.foro.editarComentario(id, this.edicion.getRawValue().contenido);
+    const resultado = await this.foro.editarComentario(id, this.edicion.getRawValue().contenido);
     if (resultado.ok) this.editandoId.set(null);
   }
 
-  confirmarEliminacion(): void {
+  async confirmarEliminacion(): Promise<void> {
     const accion = this.porEliminar();
     if (!accion) return;
     this.porEliminar.set(null);
     if (accion.tipo === 'TEMA') {
-      if (this.foro.eliminarTema(accion.id).ok) this.router.navigate(['/']);
+      if ((await this.foro.eliminarTema(accion.id)).ok) this.router.navigate(['/']);
     } else {
-      this.foro.eliminarComentario(accion.id);
+      await this.foro.eliminarComentario(accion.id);
     }
   }
 

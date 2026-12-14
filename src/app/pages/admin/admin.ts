@@ -63,17 +63,17 @@ export class Admin {
     return this.foro.usuarios().filter((u) => u.rol === rol).length;
   }
 
-  cambiarRol(usuarioId: number, evento: Event): void {
+  async cambiarRol(usuarioId: number, evento: Event): Promise<void> {
     const select = evento.target as HTMLSelectElement;
-    const resultado = this.foro.cambiarRol(usuarioId, select.value as Rol);
+    const resultado = await this.foro.cambiarRol(usuarioId, select.value as Rol);
     if (!resultado.ok) {
       select.value = this.foro.usuarios().find((u) => u.id === usuarioId)?.rol ?? select.value;
     }
   }
 
-  cambiarEstado(usuarioId: number, evento: Event): void {
+  async cambiarEstado(usuarioId: number, evento: Event): Promise<void> {
     const check = evento.target as HTMLInputElement;
-    if (!this.foro.cambiarEstado(usuarioId, check.checked).ok) check.checked = !check.checked;
+    if (!(await this.foro.cambiarEstado(usuarioId, check.checked)).ok) check.checked = !check.checked;
   }
 
   editar(categoria: Categoria): void {
@@ -90,21 +90,21 @@ export class Admin {
     this.form.reset();
   }
 
-  guardarCategoria(): void {
+  async guardarCategoria(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const datos = this.form.getRawValue();
     const id = this.editandoId();
-    const resultado = id === null ? this.foro.crearCategoria(datos) : this.foro.editarCategoria(id, datos);
+    const resultado = id === null ? await this.foro.crearCategoria(datos) : await this.foro.editarCategoria(id, datos);
     if (resultado.ok) this.cancelarEdicion();
   }
 
-  confirmarEliminacion(): void {
+  async confirmarEliminacion(): Promise<void> {
     const categoria = this.porEliminar();
     if (categoria) {
-      this.foro.eliminarCategoria(categoria.id);
+      await this.foro.eliminarCategoria(categoria.id);
       if (this.editandoId() === categoria.id) this.cancelarEdicion();
     }
     this.porEliminar.set(null);

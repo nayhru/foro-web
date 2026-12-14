@@ -29,14 +29,14 @@ export class Login {
     password: ['', [Validators.required, Validators.maxLength(20)]],
   });
 
-  enviar(): void {
+  async enviar(): Promise<void> {
     this.error.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const { identificador, password } = this.form.getRawValue();
-    const resultado = this.foro.iniciarSesion(identificador.trim(), password);
+    const resultado = await this.foro.iniciarSesion(identificador.trim(), password);
     if (resultado.ok) {
       this.router.navigateByUrl(this.volver() || '/');
     } else {

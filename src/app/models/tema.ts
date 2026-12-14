@@ -6,6 +6,7 @@ export interface Tema {
   contenido: string;
   categoriaId: number;
   autorId: number;
+  autorUsername: string;
   fechaCreacion: string;
   fechaEdicion?: string;
   baneado: boolean;
@@ -17,7 +18,6 @@ export interface Tema {
 // Lo que muestran las vistas: el tema con los nombres ya resueltos
 export interface TemaVista extends Tema {
   autor: string;
-  autorUsername: string;
   categoria: string;
   categoriaIcono: string;
   totalComentarios: number;

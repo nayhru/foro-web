@@ -43,13 +43,13 @@ export class Recuperar {
     return this.formClave.hasError('noCoinciden') && (confirmar.dirty || confirmar.touched);
   }
 
-  solicitarCodigo(): void {
+  async solicitarCodigo(): Promise<void> {
     this.error.set(null);
     if (this.formCorreo.invalid) {
       this.formCorreo.markAllAsTouched();
       return;
     }
-    const resultado = this.foro.solicitarCodigoRecuperacion(this.formCorreo.getRawValue().email);
+    const resultado = await this.foro.solicitarCodigoRecuperacion(this.formCorreo.getRawValue().email);
     if (!resultado.ok || !resultado.dato) {
       this.error.set(resultado.mensaje);
       return;
@@ -59,14 +59,14 @@ export class Recuperar {
     this.paso.set('codigo');
   }
 
-  cambiarClave(): void {
+  async cambiarClave(): Promise<void> {
     this.error.set(null);
     if (this.formClave.invalid) {
       this.formClave.markAllAsTouched();
       return;
     }
     const { codigo, password } = this.formClave.getRawValue();
-    const resultado = this.foro.restablecerPassword(
+    const resultado = await this.foro.restablecerPassword(
       this.formCorreo.getRawValue().email,
       codigo,
       password,
