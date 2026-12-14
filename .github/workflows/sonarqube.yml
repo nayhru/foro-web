@@ -1,0 +1,71 @@
+name: SonarQube
+
+# Ejecuta las pruebas unitarias con cobertura y luego el análisis de calidad en SonarQube Cloud.
+# Si la cobertura no llega al umbral de angular.json (80 %) o no pasa el quality gate, el pipeline falla.
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  build:
+    name: Pruebas y análisis
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # necesario para el análisis sin token (OIDC)
+    env:
+      LCOV_REPORT: coverage/foro-web/lcov.info
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # el análisis necesita el historial completo
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas unitarias con cobertura
+        run: npm test -- --watch=false --coverage
+
+      - name: Verificar que exista el reporte de cobertura
+        shell: bash
+        run: |
+          if [[ ! -f "$LCOV_REPORT" ]]; then
+            echo "::error::No se encontró el reporte de cobertura en $LCOV_REPORT"
+            find coverage -name 'lcov.info' -print || true
+            exit 1
+          fi
+
+      - name: Caché de SonarQube
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - uses: SonarSource/sonarqube-auth-action@v1.2
+        id: auth
+
+      - name: Análisis en SonarQube Cloud
+        uses: SonarSource/sonarqube-scan-action@v8
+        with:
+          args: >
+            -Dsonar.organization=nayhru
+            -Dsonar.projectKey=nayhru_foro-web
+            -Dsonar.sources=src
+            -Dsonar.tests=src
+            -Dsonar.exclusions=**/*.spec.ts
+            -Dsonar.test.inclusions=**/*.spec.ts
+            -Dsonar.coverage.exclusions=src/*.ts,src/app/models/index.ts,src/app/api/api.models.ts
+            -Dsonar.javascript.lcov.reportPaths=${{ env.LCOV_REPORT }}
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
